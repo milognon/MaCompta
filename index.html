@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MON EPARGNE</title>
+    
+    <!-- Configuration PWA -->
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2489/2489756.png">
+    
+    <!-- Manifeste Inline -->
+    <link rel="manifest" href="data:application/manifest+json,{'name':'Mon Epargne','short_name':'Epargne','start_url':'.','display':'standalone','background_color':'#f3f4f6','theme_color':'#1d4ed8','icons':[{'src':'https://cdn-icons-png.flaticon.com/512/2489/2489756.png','sizes':'512x512','type':'image/png'}]}">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        input[type="range"] { accent-color: #1d4ed8; }
+        
+        /* Optimisation Mobile */
+        @media (max-width: 640px) {
+            .app-container { padding: 1rem; }
+            h1 { font-size: 1.875rem; }
+        }
+    </style>
+</head>
+<body class="pb-12">
+    <div class="max-w-6xl mx-auto app-container p-4 md:p-8">
+        <!-- En-tête -->
+        <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-6">
+            <div>
+                <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight">MON EPARGNE</h1>
+                <p class="text-gray-500 font-medium">Je maîtrise mes dépenses</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-3 items-center bg-white p-3 rounded-2xl shadow-sm w-full lg:w-auto">
+                <div class="flex flex-col px-2">
+                    <label class="text-[10px] uppercase font-bold text-gray-400 mb-1">Devise</label>
+                    <select id="currency" class="bg-transparent border-none text-sm font-bold rounded-lg focus:ring-0 cursor-pointer p-0">
+                        <option value="FCFA">CFA (FCFA)</option>
+                        <option value="FG">Franc Guinéen (FG)</option>
+                        <option value="CDF">Franc Congolais (CDF)</option>
+                        <option value="€">Euro (€)</option>
+                        <option value="$">Dollar US ($)</option>
+                    </select>
+                </div>
+                <div class="flex flex-col border-l pl-4 px-2">
+                    <label class="text-[10px] uppercase font-bold text-gray-400 mb-1">Revenu Mensuel</label>
+                    <div class="flex items-center">
+                        <input type="number" id="totalIncome" placeholder="0" class="w-28 font-bold text-blue-700 focus:outline-none bg-transparent">
+                    </div>
+                </div>
+                <button id="exportExcel" class="bg-emerald-500 hover:bg-emerald-600 text-white p-3 rounded-xl transition ml-auto">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Configuration Ratio -->
+        <div class="card p-6 mb-8 bg-blue-700 text-white shadow-blue-200 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Répartition
+                </h3>
+                <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-mono" id="ratioDisplay">50% / 50%</span>
+            </div>
+            <input type="range" id="ratioSlider" min="0" max="100" step="5" value="50" class="w-full h-2 bg-blue-400 rounded-lg appearance-none cursor-pointer">
+            <div class="flex justify-between text-[10px] mt-2 font-bold uppercase opacity-70">
+                <span>Épargne Max</span>
+                <span>Dépenses Max</span>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div class="card p-5 border-l-4 border-blue-500">
+                <p class="text-gray-400 text-[10px] font-bold uppercase mb-1">Budget Dépenses</p>
+                <p class="text-xl font-black text-gray-800"><span id="disposableAmount">0</span> <small class="currency-label text-xs font-bold text-gray-400">FCFA</small></p>
+            </div>
+            <div class="card p-5 border-l-4 border-emerald-500">
+                <p class="text-gray-400 text-[10px] font-bold uppercase mb-1">Cible Épargne</p>
+                <p class="text-xl font-black text-gray-800"><span id="savingsAmount">0</span> <small class="currency-label text-xs font-bold text-gray-400">FCFA</small></p>
+            </div>
+            <div class="card p-5 border-l-4 border-amber-500">
+                <p class="text-gray-400 text-[10px] font-bold uppercase mb-1">Solde Restant</p>
+                <p id="remainingBalance" class="text-xl font-black">0 <small class="currency-label text-xs font-bold text-gray-400">FCFA</small></p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Formulaire -->
+            <div class="card p-6 md:p-8">
+                <h3 class="text-lg font-bold mb-6">Ajouter une opération</h3>
+                <form id="expenseForm" class="space-y-4">
+                    <input type="text" id="desc" required placeholder="Description (ex: Loyer)" class="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-blue-500 outline-none font-medium">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="number" id="amount" required placeholder="Montant" class="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-blue-500 outline-none font-bold">
+                        <select id="category" class="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-blue-500 outline-none font-medium text-sm">
+                            <option>Logement</option>
+                            <option>Alimentation</option>
+                            <option>Transport</option>
+                            <option>Santé</option>
+                            <option>Loisirs</option>
+                            <option>Autres</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-slate-900 text-white font-bold py-4 rounded-2xl shadow-lg active:scale-95 transition">
+                        Enregistrer
+                    </button>
+                </form>
+            </div>
+
+            <!-- Journal -->
+            <div class="card p-6 md:p-8 flex flex-col h-[450px]">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold">Journal</h3>
+                    <button id="resetData" class="text-red-500 text-xs font-bold px-3 py-1 bg-red-50 rounded-lg">Réinitialiser</button>
+                </div>
+                <div class="overflow-y-auto flex-grow space-y-3 pr-2" id="expensesList">
+                    <!-- Liste dynamique -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton d'Installation (Compatible Mobile & Desktop) -->
+    <div id="installPrompt" class="fixed bottom-4 left-4 right-4 bg-white p-4 rounded-2xl shadow-2xl border border-blue-100 flex items-center justify-between z-[100] transform translate-y-32 transition-transform duration-500">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-lg text-white">📲</div>
+            <div>
+                <p class="text-sm font-bold">Installer l'application ?</p>
+                <p class="text-[10px] text-gray-400">Accédez à vos finances plus vite.</p>
+            </div>
+        </div>
+        <button id="installBtn" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Installer</button>
+    </div>
+
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-xl opacity-0 transition-all duration-300 font-bold z-[200] text-sm pointer-events-none"></div>
+
+    <script>
+        // Gestion de l'installation PWA sans Service Worker Blob (évite l'erreur de protocole)
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const prompt = document.getElementById('installPrompt');
+            prompt.classList.remove('translate-y-32');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                document.getElementById('installPrompt').classList.add('translate-y-32');
+            }
+        });
+
+        // Logique de l'application
+        let state = {
+            income: 0,
+            ratio: 50,
+            currency: 'FCFA',
+            expenses: []
+        };
+
+        const totalIncomeInput = document.getElementById('totalIncome');
+        const ratioSlider = document.getElementById('ratioSlider');
+        const currencySelect = document.getElementById('currency');
+        const expenseForm = document.getElementById('expenseForm');
+
+        const load = () => {
+            const saved = localStorage.getItem('mon_epargne_pwa_v2');
+            if (saved) {
+                state = JSON.parse(saved);
+                totalIncomeInput.value = state.income;
+                ratioSlider.value = state.ratio;
+                currencySelect.value = state.currency;
+            }
+            updateUI();
+        };
+
+        function updateUI() {
+            state.income = parseFloat(totalIncomeInput.value) || 0;
+            state.ratio = parseInt(ratioSlider.value);
+            state.currency = currencySelect.value;
+
+            const ratioSpent = state.ratio;
+            const ratioSave = 100 - state.ratio;
+
+            const disposable = state.income * (ratioSpent / 100);
+            const savings = state.income * (ratioSave / 100);
+            const totalSpent = state.expenses.reduce((s, e) => s + e.amount, 0);
+            const remaining = disposable - totalSpent;
+
+            document.querySelectorAll('.currency-label').forEach(el => el.innerText = state.currency);
+            document.getElementById('ratioDisplay').innerText = `${ratioSave}% Épargne / ${ratioSpent}% Dépenses`;
+
+            document.getElementById('disposableAmount').innerText = Math.round(disposable).toLocaleString();
+            document.getElementById('savingsAmount').innerText = Math.round(savings).toLocaleString();
+            
+            const balEl = document.getElementById('remainingBalance');
+            balEl.innerText = `${Math.round(remaining).toLocaleString()} ${state.currency}`;
+            balEl.style.color = remaining < 0 ? '#ef4444' : '#10b981';
+
+            renderExpenses();
+            localStorage.setItem('mon_epargne_pwa_v2', JSON.stringify(state));
+        }
+
+        function renderExpenses() {
+            const container = document.getElementById('expensesList');
+            if (state.expenses.length === 0) {
+                container.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-gray-300"><p class="text-3xl">📝</p><p class="text-xs font-bold">Aucune dépense</p></div>';
+                return;
+            }
+            container.innerHTML = state.expenses.slice().reverse().map((exp, i) => `
+                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-2xl active:bg-gray-100 transition">
+                    <div class="flex-1 min-w-0 pr-4">
+                        <p class="font-bold text-gray-800 truncate text-sm">${exp.desc}</p>
+                        <p class="text-[9px] text-gray-400 font-bold uppercase">${exp.category} • ${exp.date}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-black text-gray-700 text-sm whitespace-nowrap">-${exp.amount.toLocaleString()}</span>
+                        <button onclick="deleteExp(${state.expenses.length - 1 - i})" class="p-2 text-red-400 bg-white rounded-xl shadow-sm">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteExp(idx) {
+            state.expenses.splice(idx, 1);
+            updateUI();
+            showToast("Supprimé");
+        }
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m;
+            t.style.opacity = "1";
+            setTimeout(() => t.style.opacity = "0", 2000);
+        }
+
+        totalIncomeInput.addEventListener('input', updateUI);
+        ratioSlider.addEventListener('input', updateUI);
+        currencySelect.addEventListener('change', updateUI);
+
+        expenseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('amount').value);
+            if (amount <= 0) return;
+
+            state.expenses.push({
+                desc: document.getElementById('desc').value,
+                amount: amount,
+                category: document.getElementById('category').value,
+                date: new Date().toLocaleDateString('fr-FR', {day:'2-digit', month:'short'})
+            });
+
+            expenseForm.reset();
+            updateUI();
+            showToast("Enregistré !");
+        });
+
+        document.getElementById('resetData').onclick = () => {
+            if(confirm("Effacer l'historique ?")) {
+                state.expenses = [];
+                updateUI();
+            }
+        };
+
+        document.getElementById('exportExcel').onclick = () => {
+            if(state.expenses.length === 0) return showToast("Journal vide");
+            let csv = "Date;Description;Categorie;Montant\n";
+            state.expenses.forEach(e => csv += `${e.date};${e.desc};${e.category};${e.amount}\n`);
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "ma_comptabilite.csv";
+            a.click();
+        };
+
+        window.onload = load;
+    </script>
+</body>
+</html>
